@@ -32,7 +32,7 @@ you, section by section.
 
 | Layer     | Choice                                                                               |
 | --------- | ------------------------------------------------------------------------------------ |
-| Framework | Next.js 16 (App Router, static export) with React 19                                 |
+| Framework | Next.js 16 (App Router) with React 19                                                |
 | Language  | TypeScript                                                                           |
 | Styling   | Tailwind CSS 4, design tokens as CSS variables                                       |
 | Motion    | Web Animations API, CSS scroll-driven animations, View Transitions, one small canvas |
@@ -64,7 +64,7 @@ The site runs at http://localhost:3000.
 | ---------------------- | -------------------------------------- |
 | `npm run dev`          | Start the dev server                   |
 | `npm run build`        | Build the static site into `out/`      |
-| `npm run preview`      | Serve the built `out/` folder locally  |
+| `npm run preview`      | Run the production Next.js server      |
 | `npm run lint`         | Run ESLint                             |
 | `npm run typecheck`    | Type-check with `tsc --noEmit`         |
 | `npm run format`       | Format every file with Prettier        |
@@ -153,16 +153,38 @@ the crew, edit `lib/agents.ts` and the matching `[data-agent]` colours in `globa
 
 ## Deployment
 
-The site deploys to Vercel on every push to `main`. `npm run build` writes a static export to
-`out/`, which any static host can serve.
+The site deploys to Vercel on every push to `main`. The contact form uses a Next.js route
+handler and therefore requires a host that supports Next.js server functions.
+
+### Contact form email
+
+The contact form sends messages through Resend. For a portfolio contact form, you can use
+Resend's shared test sender without buying a domain: verify your inbox in Resend, then set the
+sender to `onboarding@resend.dev`. Resend's shared sender can deliver only to verified recipient
+addresses. Add these environment variables to `.env.local` for local development and to the
+Vercel project settings for deployment:
+
+```env
+RESEND_API_KEY=re_...
+RESEND_FROM_EMAIL=Portfolio <onboarding@resend.dev>
+CONTACT_EMAIL=makamsujith2004@gmail.com
+```
+
+For unrestricted sending, add and verify your own domain in Resend, publish its DNS records,
+and change `RESEND_FROM_EMAIL` to an address on that domain. The recipient defaults to the email
+address in `lib/data.ts` if `CONTACT_EMAIL` is omitted. Messages use the visitor's email as the
+reply-to address.
+
+Vercel Analytics is included in the root layout. Enable Web Analytics for the project in
+Vercel to collect and view page-view data after deployment.
 
 Set `NEXT_PUBLIC_SITE_URL` to override the canonical URL used in metadata. It defaults to
 `https://sujithmakam.vercel.app`.
 
 ## Notes
 
-- The contact form has no backend. It opens the visitor's mail app with a pre-filled message.
-  Swap in a service such as Formspree or Resend for direct inbox delivery.
+- The contact form sends directly to the configured inbox using Resend; it does not open the
+  visitor's mail app.
 - The agent-loop trace is a simulation, labelled as such on the page.
 - On a network that inspects HTTPS traffic, `npm install` can fail with
   `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. Running it with `NODE_OPTIONS=--use-system-ca` makes

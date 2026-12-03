@@ -30,6 +30,8 @@ const emptyForm = { name: '', email: '', subject: '', message: '' };
 function ContactForm() {
   const [form, setForm] = useState(emptyForm);
   const [showErrors, setShowErrors] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState('');
 
   const valid =
     form.name.trim().length > 1 &&
@@ -41,17 +43,34 @@ function ContactForm() {
     (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm((current) => ({ ...current, [key]: event.target.value }));
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setShowErrors(true);
     if (!valid) return;
 
-    // The site is static, so the message is handed to the visitor's mail client.
-    const subject = form.subject.trim() || `Hello from ${form.name}`;
-    const body = `${form.message}\n\n—\n${form.name}\n${form.email}`;
-    window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
+    setSending(true);
+    setStatus('');
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const result = (await response.json()) as { error?: string };
+
+      if (!response.ok) {
+        setStatus(result.error || 'Message could not be sent. Please try again later.');
+        return;
+      }
+
+      setForm(emptyForm);
+      setShowErrors(false);
+      setStatus('Message sent. Thanks for reaching out!');
+    } catch {
+      setStatus('Message could not be sent. Please check your connection and try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -107,12 +126,23 @@ function ContactForm() {
         </p>
       )}
 
+      {status && (
+        <p role="status" className="text-sm text-ink-faint">
+          {status}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-4 pt-1">
-        <button type="submit" data-magnetic className="btn btn-primary group h-12 px-6">
+        <button
+          type="submit"
+          data-magnetic
+          disabled={sending}
+          className="btn btn-primary group h-12 px-6 disabled:cursor-wait disabled:opacity-60"
+        >
           <Send className="size-4 transition-transform duration-300 ease-out-quint group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          Send message
+          {sending ? 'Sending…' : 'Send message'}
         </button>
-        <span className="font-mono text-xs text-ink-faint">Opens your mail app</span>
+        <span className="font-mono text-xs text-ink-faint">Sent securely by email</span>
       </div>
     </form>
   );
