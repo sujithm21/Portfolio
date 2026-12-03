@@ -4,7 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
-import { Analytics } from '@vercel/analytics/react';
+import { Analytics } from '@vercel/analytics/next';
 import Backdrop from '@/components/site/Backdrop';
 import Pointer from '@/components/site/Pointer';
 import BuildDirector from '@/components/build/BuildDirector';
